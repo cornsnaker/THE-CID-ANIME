@@ -22,5 +22,15 @@ services:
     depends_on:
       db:
         condition: service_healthy
+  translator:
+    image: libretranslate/libretranslate:latest
+    profiles: ["translation"]
+    restart: unless-stopped
+    environment:
+      LT_LOAD_ONLY: ja,en
+      LT_UPDATE_MODELS: "true"
+    volumes:
+      - translation_models:/home/libretranslate/.local
 volumes:
+  translation_models:
   postgres_data:

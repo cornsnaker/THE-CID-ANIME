@@ -19,6 +19,10 @@ class Article(Base):
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     discovered_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     status: Mapped[str] = mapped_column(String(24), default='pending')
+    image_url: Mapped[str | None] = mapped_column(Text)
+    image_credit: Mapped[str | None] = mapped_column(Text)
+    original_title: Mapped[str | None] = mapped_column(Text)
+    requires_review: Mapped[bool] = mapped_column(Boolean, default=False, server_default='false', nullable=False)
     telegram_message_id: Mapped[int | None] = mapped_column(Integer)
 
 

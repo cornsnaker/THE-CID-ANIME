@@ -1,9 +1,11 @@
 import html
+import logging
 from aiogram import Bot
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+from aiogram.exceptions import TelegramBadRequest
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, LinkPreviewOptions
 from .models import Article
 
-
+log = logging.getLogger(__name__)
 CATEGORY = {
     'news': ('📰', 'ANIME NEWS'),
     'hindi_dub': ('🇮🇳', 'HINDI DUB UPDATE'),
@@ -12,20 +14,26 @@ CATEGORY = {
     'delay': ('⚠️', 'SCHEDULE UPDATE'),
     'unconfirmed': ('🔎', 'UNCONFIRMED REPORT'),
     'community': ('💬', 'COMMUNITY DISCUSSION'),
+    'episode': ('📺', 'EPISODE SCHEDULE'),
 }
 
 
-def caption(article: Article) -> str:
+def caption(article: Article, photo=False) -> str:
     emoji, label = CATEGORY.get(article.category, CATEGORY['news'])
-    title = html.escape(article.title)
-    summary = html.escape(article.summary[:300])
-    source = html.escape(article.source)
-    status = '⚠️ Community/unverified: verify with official sources.\n\n' if article.category in ('community', 'unconfirmed') else ''
-    parts = [f'{emoji} <b>THE CID ANIME | {label}</b>', '', f'<b>{title}</b>', '']
-    if summary:
-        parts.extend([summary, ''])
-    parts.extend([status + f'📡 Source: {source}', '🔗 Read the original report below', '\n#TheCIDAnime #AnimeNews'])
-    return '\n'.join(parts)[:3900]
+    parts = [f'{emoji} <b>THE CID ANIME | {label}</b>', '', f'<b>{html.escape(article.title[:235])}</b>']
+    if article.summary:
+        parts += ['', html.escape(article.summary[:230 if photo else 300])]
+    if article.original_title:
+        parts += ['', '🌐 Machine-translated from Japanese; verify the original.']
+        if not photo:
+            parts += [html.escape(article.original_title[:200])]
+    if article.category in ('unconfirmed', 'community'):
+        parts += ['', '⚠️ Unverified report — not an official confirmation.']
+    parts += ['', f'📡 Source: {html.escape(article.source[:100])}']
+    if photo and article.image_credit:
+        parts += [f'🖼 Artwork: {html.escape(article.image_credit[:75])}']
+    parts += ['', '#TheCIDAnime #AnimeNews' + (' #EpisodeSchedule' if article.category == 'episode' else '')]
+    return '\n'.join(parts)
 
 
 def article_keyboard(url: str) -> InlineKeyboardMarkup:
@@ -34,6 +42,19 @@ def article_keyboard(url: str) -> InlineKeyboardMarkup:
     ]])
 
 
-async def publish(bot: Bot, channel_id: str, article: Article) -> int:
-    message = await bot.send_message(channel_id, caption(article), parse_mode='HTML', reply_markup=article_keyboard(article.url), disable_web_page_preview=False)
-    return message.message_id
+async def send_article(bot: Bot, chat_id, article: Article, keyboard=None, posters=True, preview=False):
+    keyboard = keyboard or article_keyboard(article.url)
+    if posters and article.image_url:
+        photo_caption = caption(article, photo=True)
+        if len(photo_caption.encode('utf-16-le')) // 2 <= 1024:
+            try:
+                return await bot.send_photo(chat_id, article.image_url, caption=photo_caption,
+                                            parse_mode='HTML', reply_markup=keyboard)
+            except TelegramBadRequest:
+                log.warning('Telegram rejected photo for article %s; falling back to text', article.id)
+    return await bot.send_message(chat_id, caption(article), parse_mode='HTML', reply_markup=keyboard,
+                                  link_preview_options=LinkPreviewOptions(is_disabled=preview or not posters))
+
+
+async def publish(bot: Bot, channel_id: str, article: Article, posters=True) -> int:
+    return (await send_article(bot, channel_id, article, posters=posters)).message_id
