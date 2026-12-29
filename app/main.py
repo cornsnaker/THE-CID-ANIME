@@ -28,7 +28,7 @@ def is_admin(user_id: int | None) -> bool:
 
 @dp.message(CommandStart())
 async def start(message: Message):
-    await message.answer('🎌 <b>THE CID ANIME</b>\\nAnime news, dub announcements and release updates.\\n\\nUpdates are published to our channel.', parse_mode='HTML')
+    await message.answer('🎌 <b>THE CID ANIME</b>\nAnime news, dub announcements and release updates.\n\nUpdates are published to our channel.', parse_mode='HTML')
 
 
 @dp.message(Command('status'))
@@ -37,7 +37,7 @@ async def status(message: Message):
         return
     async with Session() as session:
         counts = (await session.execute(select(Article.status, func.count(Article.id)).group_by(Article.status))).all()
-    await message.answer('📊 Article queue\\n' + ('\\n'.join(f'{s}: {n}' for s, n in counts) or 'Empty'))
+    await message.answer('📊 Article queue\n' + ('\n'.join(f'{s}: {n}' for s, n in counts) or 'Empty'))
 
 
 @dp.message(Command('pending'))
