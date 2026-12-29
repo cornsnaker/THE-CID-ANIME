@@ -20,12 +20,12 @@ def caption(article: Article) -> str:
     title = html.escape(article.title)
     summary = html.escape(article.summary[:300])
     source = html.escape(article.source)
-    status = '⚠️ Community/unverified: verify with official sources.\\n\\n' if article.category in ('community', 'unconfirmed') else ''
+    status = '⚠️ Community/unverified: verify with official sources.\n\n' if article.category in ('community', 'unconfirmed') else ''
     parts = [f'{emoji} <b>THE CID ANIME | {label}</b>', '', f'<b>{title}</b>', '']
     if summary:
         parts.extend([summary, ''])
-    parts.extend([status + f'📡 Source: {source}', '🔗 Read the original report below', '\\n#TheCIDAnime #AnimeNews'])
-    return '\\n'.join(parts)[:3900]
+    parts.extend([status + f'📡 Source: {source}', '🔗 Read the original report below', '\n#TheCIDAnime #AnimeNews'])
+    return '\n'.join(parts)[:3900]
 
 
 def article_keyboard(url: str) -> InlineKeyboardMarkup:
